@@ -21,6 +21,11 @@ public final class SleepTimer {
         deadline=SystemClock.elapsedRealtime()+delay;
         handler.postDelayed(finish,delay);
     }
+    /** Re-arms the callback for the time really left: Handler delays stop in deep sleep, the deadline does not. */
+    public void resync() {
+        if(!isActive())return;
+        handler.removeCallbacks(finish);handler.postDelayed(finish,remainingMillis());
+    }
     public void cancel() { handler.removeCallbacks(finish);deadline=0; }
     public long remainingMillis() { return Math.max(0,deadline-SystemClock.elapsedRealtime()); }
     public boolean isActive() { return deadline>0; }
