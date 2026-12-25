@@ -272,14 +272,15 @@ public final class LibraryRepoImpl implements LibraryRepo {
         });
     }
 
-    /** Same songs (id, title, length, date added) in the same order. */
-    private static boolean sameTracks(List<Track> a, List<Track> b) {
+    /** Same songs with the same tags, in the same order. */
+    static boolean sameTracks(List<Track> a, List<Track> b) {
         if (a.size() != b.size() || a.isEmpty()) return false;
         for (int i = 0; i < a.size(); i++) {
             Track x = a.get(i), y = b.get(i);
             if (!x.id.equals(y.id) || x.duration != y.duration || x.dateAdded != y.dateAdded
                     || !java.util.Objects.equals(x.title, y.title) || !java.util.Objects.equals(x.artist, y.artist)
-                    || !java.util.Objects.equals(x.album, y.album)) return false;
+                    || !java.util.Objects.equals(x.album, y.album) || !java.util.Objects.equals(x.albumArtist, y.albumArtist)
+                    || x.trackNumber != y.trackNumber || x.albumId != y.albumId) return false;
         }
         return true;
     }
