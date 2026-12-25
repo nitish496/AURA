@@ -113,7 +113,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
 
     private Model model;
     private boolean loaded, loading, dirty = true, visible, destroyed, scanQueued;
-    private long scanGeneration;
+    private long scanGeneration, savedRevision;
     private boolean scanDone;
     /** MediaStore fingerprint of the model on screen; "" when unknown (API < 30). */
     private volatile String storeSignature = "";
@@ -207,6 +207,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
         final boolean needsCache = permitted && !loaded && model.local.isEmpty();
         final boolean wasLoaded = loaded;
         final List<Track> current = model.local;
+        final long revision = savedRevision;
         io.execute(() -> {
             // Fingerprint first: edits made while we scan then show up as a mismatch next time.
             final String signature = permitted ? library.storeSignature() : "";
@@ -264,6 +265,8 @@ public final class LibraryRepoImpl implements LibraryRepo {
                     loaded = true;
                     loading = false; // nothing changed: keep the model, no screen rebuilds
                 }
+                // Songs saved or removed while the scan ran may be missing from what it built.
+                if (published != null && revision != savedRevision) rebuildDerived();
                 if (scanQueued || dirty) main.postDelayed(rescanIfDirty, 600);
                 // Normalise search fields after first paint so the first keystroke is instant.
                 final SearchIndex index = model.index;
@@ -295,12 +298,13 @@ public final class LibraryRepoImpl implements LibraryRepo {
     /** Saved catalogue changed: rebuild merged structures in the background (no rescan). */
     private void rebuildDerived() {
         if (destroyed) return;
+        final long revision = ++savedRevision;
         final List<Track> local = model.local;
-        final long generation = scanGeneration;
         io.execute(() -> {
             Model built = build(local);
             main.post(() -> {
-                if (destroyed || generation != scanGeneration) return;
+                if (destroyed || revision != savedRevision) return; // a newer rebuild is on its way
+                if (model.local != local) { rebuildDerived(); return; } // a scan replaced the songs meanwhile
                 model = built;
                 notifyChanged();
             });
