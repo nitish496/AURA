@@ -531,8 +531,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
 
     @Override public List<Track> searchLocal(String query, int limit) {
         Model m = model;
-        if (query == null || query.trim().isEmpty()) return Collections.emptyList();
-        List<String> ids = m.index.search(query);
+        List<String> ids = m.index.find(query);
         List<Track> out = new ArrayList<>(Math.min(limit, ids.size()));
         for (String id : ids) {
             Track t = m.allById.get(id);

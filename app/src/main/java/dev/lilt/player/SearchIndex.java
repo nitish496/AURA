@@ -45,6 +45,19 @@ public final class SearchIndex {
         // Stable sort preserves library order for equally relevant songs.
         hits.sort(Comparator.comparingInt(h->h.score));List<String> ids=new ArrayList<>();for(Hit h:hits)ids.add(h.id);return ids;
     }
+    /**
+     * Library search box: {@link #search}, except that a query with no letters or digits ("???", "!!!")
+     * matches literally instead of returning the whole library. Blank queries find nothing.
+     */
+    public List<String> find(String query) {
+        String raw=query==null?"":query.trim().toLowerCase(Locale.ROOT);
+        if(raw.isEmpty())return new ArrayList<>();
+        if(!normalize(raw).isEmpty())return search(raw);
+        List<String> ids=new ArrayList<>();
+        for(String[] row:metadata)for(int i=1;i<=3;i++)
+            if(row[i]!=null&&row[i].toLowerCase(Locale.ROOT).contains(raw)){ids.add(row[0]);break;}
+        return ids;
+    }
     private static int score(Entry e,String q,String[] tokens){
         int title=field(e.title,e.titleWords,q,tokens);if(title<1000)return title;
         int artist=field(e.artist,e.artistWords,q,tokens);int album=field(e.album,e.albumWords,q,tokens);

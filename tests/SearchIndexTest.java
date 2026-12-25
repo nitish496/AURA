@@ -32,6 +32,13 @@ public final class SearchIndexTest {
  List<String[]> rows=new ArrayList<>();for(int i=0;i<10000;i++)rows.add(new String[]{""+i,"Song "+i,"Artist","Album"});SearchIndex large=new SearchIndex(rows);
  check(large.search("song 9999").get(0).equals("9999"),"large library exact first");
  check(index().search("abc").isEmpty(),"empty index");
+ SearchIndex p=index(new String[]{"q","???","Otto","Third"},new String[]{"w","What?","P!nk","A"},new String[]{"n","Plain",null,"B"});
+ check(p.find("???").equals(Arrays.asList("q")),"symbol query matches literally, not the whole library");
+ check(p.find("?").equals(Arrays.asList("q","w")),"single symbol");
+ check(p.find("!").equals(Arrays.asList("w")),"symbol in artist");
+ check(p.find("$$").isEmpty(),"unmatched symbols find nothing");
+ check(p.find("  ").isEmpty()&&p.find(null).isEmpty(),"blank box finds nothing");
+ check(p.find(" PLAIN ").equals(p.search("plain")),"words rank as before");
  System.out.println(count+" search-index tests passed");
  }
 }
