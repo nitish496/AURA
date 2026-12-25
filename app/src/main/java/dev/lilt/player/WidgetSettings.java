@@ -30,7 +30,7 @@ public final class WidgetSettings extends Activity {
         if (info == null || !getPackageName().equals(info.provider.getPackageName())) { finish(); return; }
         ColorRoles roles = Theme.colors(this);
         EdgeToEdge.apply(this, Theme.isDark(this));
-        selected = Math.max(0, Math.min(3, PlayerWidget.prefs(this).getInt("theme:" + id, 3)));
+        selected = Math.max(0, Math.min(3, b != null ? b.getInt("selected", 3) : PlayerWidget.prefs(this).getInt("theme:" + id, 3)));
         LinearLayout form = Ui.column(this);
         form.setBackgroundColor(roles.canvas);
         form.addView(Type.text(this, TypeScale.LARGE_TITLE, roles.textPrimary, "Widget"), Ui.margins(this, new LinearLayout.LayoutParams(-2, -2), 16, 24, 16, 8));
@@ -55,5 +55,11 @@ public final class WidgetSettings extends Activity {
         scroll.addView(form);
         EdgeToEdge.padding(scroll, EdgeToEdge.TOP | EdgeToEdge.BOTTOM);
         setContentView(scroll);
+    }
+
+    /** Keeps an unsaved choice across rotation. */
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("selected", selected);
     }
 }

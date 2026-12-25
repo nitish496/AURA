@@ -188,7 +188,6 @@ public final class PlaybackService extends MediaSessionService {
         effects.attach(first.sessionId);
 
         store = new PlaybackStore(this);
-        PlayerWidget.publish(this, player);
         sleepTimer = new SleepTimer(this::sleepExpired);
 
         player.addListener(activeEvents);
@@ -225,8 +224,9 @@ public final class PlaybackService extends MediaSessionService {
         initialRestore = SettableFuture.create();
         store.restoreAsync(handler, restored -> {
             initialRestore.set(restored);
-            if (destroyed || restored == null || player.getMediaItemCount() > 0) return;
-            store.apply(player, restored);
+            if (destroyed) return;
+            if (restored != null && player.getMediaItemCount() == 0) store.apply(player, restored);
+            // Not before this point: an empty player would flash "Nothing playing" on the widgets.
             PlayerWidget.publish(this, player);
         });
     }
