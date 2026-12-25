@@ -67,4 +67,4 @@ Add **AURA Deck** from your launcher’s Widgets menu. Its rounded artwork-theme
 
 We welcome contributions: bug fixes, performance improvements, accessibility, tests, and design refinements. Please open an issue to discuss substantial changes, then submit a focused pull request with testing notes.
 
-Report a bug with the app version, Android version, device model and reproduction steps. Do not include private songs or personal logs. No open-source licence has been selected yet; public visibility alone does not grant reuse rights.
+Report a bug with the app version, Android version, device model and reproduction steps. Do not include private songs or personal logs. The original application code is available under the [MIT License](LICENSE). See [license scope](LICENSE-SCOPE.md) for bundled material.
