@@ -312,7 +312,6 @@ public final class QueueScreen extends Screen {
                 mode == Player.REPEAT_MODE_ONE ? "Repeat one" : mode == Player.REPEAT_MODE_ALL ? "Repeat all" : "Repeat off");
         shuffleNote.setVisibility(hub.shuffle() ? View.VISIBLE : View.GONE);
         firstRefresh = false;
-        if (list.isDragging()) { rebuildAfterDrag = true; return; }
         rebuild();
     }
 
@@ -344,7 +343,8 @@ public final class QueueScreen extends Screen {
 
     /** Rebuilds the "Playing Next" rows from the player's queue. */
     private void rebuild() {
-        if (root == null || list.isDragging()) return;
+        if (root == null) return;
+        if (list.isDragging()) { rebuildAfterDrag = true; return; }
         PlayerHub hub = host.player();
         List<Track> queue = hub.queue();
         int index = hub.index();
@@ -386,6 +386,8 @@ public final class QueueScreen extends Screen {
             int[] move = model.move(from, to);
             if (move != null) host.player().moveQueueItem(move[0], move[1]);
         }
+        // The song or queue changed mid-drag and no move will report back: catch up now.
+        if (rebuildAfterDrag && from == to) { rebuild(); return; }
         rebuildAfterDrag = false;
         adapter.notifyDataSetChanged();
     }

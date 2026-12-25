@@ -95,6 +95,8 @@ public class PlayerWidget extends AppWidgetProvider {
     }
     public static void refresh(Context c){AppWidgetManager manager=AppWidgetManager.getInstance(c);for(Class<?> provider:new Class<?>[]{PlayerWidget.class,LargePlayerWidget.class,DeckPlayerWidget.class})for(int id:manager.getAppWidgetIds(new ComponentName(c,provider)))update(c,manager,id);}
     public static void update(Context c,AppWidgetManager m,int id){
+        // A new process has no cover in memory yet; without this any redraw would blank it. No-op once requested.
+        requestArt(c.getApplicationContext(),prefs(c).getString("uri",""),prefs(c).getString("custom",""));
         AppWidgetProviderInfo info=m.getAppWidgetInfo(id);boolean large=info!=null&&info.provider.getClassName().endsWith("LargePlayerWidget");
         boolean deck=info!=null&&info.provider.getClassName().endsWith("DeckPlayerWidget");
         RemoteViews v=new RemoteViews(c.getPackageName(),deck?R.layout.widget_deck:large?R.layout.widget_large:R.layout.widget_compact);
@@ -174,7 +176,7 @@ public class PlayerWidget extends AppWidgetProvider {
                     finish.run();
                     return;
                 }
-                if(action==0)player.seekToPreviousMediaItem();
+                if(action==0)player.seekToPrevious(); // restarts the song after 3 s, like the app and the notification
                 else if(action==2)player.seekToNextMediaItem();
                 else if(player.getPlayWhenReady())player.pause();
                 else {if(player.getPlaybackState()==Player.STATE_ENDED)player.seekTo(0);if(player.getPlaybackState()==Player.STATE_IDLE)player.prepare();player.play();}

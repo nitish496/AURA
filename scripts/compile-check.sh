@@ -51,7 +51,9 @@ GEN="$WORK/gen" OUT="$WORK/classes"
 mkdir -p "$GEN" "$OUT"
 jv java -cp "$TOOLS" GenR . "$GEN" || { echo "compile-check: resource scan failed (see above)" >&2; exit 1; }
 
-mapfile -t SRCS < <(find app/src/main/java "$GEN" -name '*.java' | sort)
+# A read loop, not mapfile: macOS ships bash 3.2.
+SRCS=()
+while IFS= read -r f; do SRCS+=("$f"); done < <(find app/src/main/java "$GEN" -name '*.java' | sort)
 FLAGS=(--release 17 --limit-modules java.base,java.logging,java.prefs,java.sql,java.xml
   -proc:none -encoding UTF-8 -Xmaxerrs 500 -implicit:none
   -cp "$ANDROID_ALL:$GUAVA_CP:$STUBS" -d "$OUT")

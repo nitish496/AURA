@@ -113,11 +113,12 @@ public final class LibraryRepoImpl implements LibraryRepo {
 
     private Model model;
     private boolean loaded, loading, dirty = true, visible, destroyed, scanQueued;
-    private long scanGeneration;
+    private long scanGeneration, savedRevision;
     private boolean scanDone;
     /** MediaStore fingerprint of the model on screen; "" when unknown (API < 30). */
     private volatile String storeSignature = "";
-    private List<Track> mostPlayed = Collections.emptyList();
+    /** Ranking only: songs are resolved on read, because this usually arrives before the first scan. */
+    private List<ListeningLedger.TrackStat> topStats = Collections.emptyList();
     private ContentObserver observer;
     private final Runnable rescanIfDirty = () -> { if (visible && dirty && !loading) refresh(); };
     private final SavedCatalog.Listener savedListener = this::rebuildDerived;
@@ -206,6 +207,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
         final boolean needsCache = permitted && !loaded && model.local.isEmpty();
         final boolean wasLoaded = loaded;
         final List<Track> current = model.local;
+        final long revision = savedRevision;
         io.execute(() -> {
             // Fingerprint first: edits made while we scan then show up as a mismatch next time.
             final String signature = permitted ? library.storeSignature() : "";
@@ -263,6 +265,8 @@ public final class LibraryRepoImpl implements LibraryRepo {
                     loaded = true;
                     loading = false; // nothing changed: keep the model, no screen rebuilds
                 }
+                // Songs saved or removed while the scan ran may be missing from what it built.
+                if (published != null && revision != savedRevision) rebuildDerived();
                 if (scanQueued || dirty) main.postDelayed(rescanIfDirty, 600);
                 // Normalise search fields after first paint so the first keystroke is instant.
                 final SearchIndex index = model.index;
@@ -271,14 +275,15 @@ public final class LibraryRepoImpl implements LibraryRepo {
         });
     }
 
-    /** Same songs (id, title, length, date added) in the same order. */
-    private static boolean sameTracks(List<Track> a, List<Track> b) {
+    /** Same songs with the same tags, in the same order. */
+    static boolean sameTracks(List<Track> a, List<Track> b) {
         if (a.size() != b.size() || a.isEmpty()) return false;
         for (int i = 0; i < a.size(); i++) {
             Track x = a.get(i), y = b.get(i);
             if (!x.id.equals(y.id) || x.duration != y.duration || x.dateAdded != y.dateAdded
                     || !java.util.Objects.equals(x.title, y.title) || !java.util.Objects.equals(x.artist, y.artist)
-                    || !java.util.Objects.equals(x.album, y.album)) return false;
+                    || !java.util.Objects.equals(x.album, y.album) || !java.util.Objects.equals(x.albumArtist, y.albumArtist)
+                    || x.trackNumber != y.trackNumber || x.albumId != y.albumId) return false;
         }
         return true;
     }
@@ -293,12 +298,13 @@ public final class LibraryRepoImpl implements LibraryRepo {
     /** Saved catalogue changed: rebuild merged structures in the background (no rescan). */
     private void rebuildDerived() {
         if (destroyed) return;
+        final long revision = ++savedRevision;
         final List<Track> local = model.local;
-        final long generation = scanGeneration;
         io.execute(() -> {
             Model built = build(local);
             main.post(() -> {
-                if (destroyed || generation != scanGeneration) return;
+                if (destroyed || revision != savedRevision) return; // a newer rebuild is on its way
+                if (model.local != local) { rebuildDerived(); return; } // a scan replaced the songs meanwhile
                 model = built;
                 notifyChanged();
             });
@@ -311,9 +317,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
             List<ListeningLedger.TrackStat> top = stats.topTracks(100, 0);
             main.post(() -> {
                 if (destroyed) return;
-                List<Track> out = new ArrayList<>();
-                for (ListeningLedger.TrackStat s : top) { Track t = find(s.id); if (t != null) out.add(t); }
-                mostPlayed = Collections.unmodifiableList(out);
+                topStats = top;
                 notifyChanged();
             });
         });
@@ -519,7 +523,13 @@ public final class LibraryRepoImpl implements LibraryRepo {
     }
 
     @Override public List<Track> mostPlayed(int limit) {
-        return mostPlayed.size() <= limit ? mostPlayed : mostPlayed.subList(0, limit);
+        List<Track> out = new ArrayList<>();
+        for (ListeningLedger.TrackStat s : topStats) {
+            if (out.size() >= limit) break;
+            Track t = find(s.id);
+            if (t != null) out.add(t);
+        }
+        return out;
     }
 
     @Override public void clearHistory() {
@@ -531,8 +541,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
 
     @Override public List<Track> searchLocal(String query, int limit) {
         Model m = model;
-        if (query == null || query.trim().isEmpty()) return Collections.emptyList();
-        List<String> ids = m.index.search(query);
+        List<String> ids = m.index.find(query);
         List<Track> out = new ArrayList<>(Math.min(limit, ids.size()));
         for (String id : ids) {
             Track t = m.allById.get(id);

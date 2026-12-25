@@ -188,7 +188,6 @@ public final class PlaybackService extends MediaSessionService {
         effects.attach(first.sessionId);
 
         store = new PlaybackStore(this);
-        PlayerWidget.publish(this, player);
         sleepTimer = new SleepTimer(this::sleepExpired);
 
         player.addListener(activeEvents);
@@ -225,8 +224,9 @@ public final class PlaybackService extends MediaSessionService {
         initialRestore = SettableFuture.create();
         store.restoreAsync(handler, restored -> {
             initialRestore.set(restored);
-            if (destroyed || restored == null || player.getMediaItemCount() > 0) return;
-            store.apply(player, restored);
+            if (destroyed) return;
+            if (restored != null && player.getMediaItemCount() == 0) store.apply(player, restored);
+            // Not before this point: an empty player would flash "Nothing playing" on the widgets.
             PlayerWidget.publish(this, player);
         });
     }
@@ -328,7 +328,7 @@ public final class PlaybackService extends MediaSessionService {
             if (!player.isPlaying()) { maybeCountPlay(now); drainStats(now); }
         }
         if (events.contains(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)) counter.setSpeed(player.getPlaybackParameters().speed, now);
-        if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && player.getPlayWhenReady()) setWaitingForNetwork("");
+        if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && player.getPlayWhenReady()) { setWaitingForNetwork(""); resyncSleepTimer(); }
         if (mediaChanged || events.contains(Player.EVENT_IS_PLAYING_CHANGED)) rememberPlaying();
         if (events.contains(Player.EVENT_TIMELINE_CHANGED) || transition) updateWakeMode();
         // Decoder/loading/device events do not change the saved queue or widget content.
@@ -746,6 +746,14 @@ public final class PlaybackService extends MediaSessionService {
         handler.removeCallbacks(sleepFade);
         if (!sleepTimer.isActive()) return;
         handler.postDelayed(sleepFade, Math.max(0, sleepTimer.remainingMillis() - SLEEP_FADE_MS));
+    }
+
+    /** Playback resumed: the timer's callbacks stood still if the phone slept while paused, its deadline did not. */
+    private void resyncSleepTimer() {
+        if (!sleepTimer.isActive()) return;
+        if (sleepTimer.remainingMillis() <= 0) { cancelSleepTimer(); return; }
+        sleepTimer.resync();
+        scheduleSleepFade();
     }
 
     private void cancelSleepTimer() {

@@ -69,6 +69,8 @@ final class CrossfadeEngine {
         else if(source==outgoing)fail("source_error_"+code);
     }
     void positionDiscontinuity(int reason){
+        // A failure only rules out the pair for this pass; a seek or the next song gets a fresh try.
+        if(reason==Player.DISCONTINUITY_REASON_AUTO_TRANSITION||reason==Player.DISCONTINUITY_REASON_SEEK)failedPair="";
         if(incoming==null)return;
         if(reason==Player.DISCONTINUITY_REASON_AUTO_TRANSITION&&fading&&incoming.isPlaying()
                 &&outgoing.getCurrentMediaItemIndex()==nextIndex)finish();

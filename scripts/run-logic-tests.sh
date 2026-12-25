@@ -12,7 +12,9 @@ cd "$(dirname "$0")/.."
 source scripts/lib/deps.sh
 jv() { env -u JAVA_TOOL_OPTIONS "$@"; } # tests need no proxy settings; keeps the log readable
 
-mapfile -t TESTS < <(find tests -name '*Test.java' -not -path 'tests/out/*' | sort)
+# A read loop, not mapfile: macOS ships bash 3.2.
+TESTS=()
+while IFS= read -r t; do TESTS+=("$t"); done < <(find tests -name '*Test.java' -not -path 'tests/out/*' | sort)
 if [[ ${#TESTS[@]} -eq 0 ]]; then
   echo "no tests found under tests/" >&2
   exit 1
@@ -72,9 +74,9 @@ fi
 
 TIMEOUT=()
 if command -v timeout > /dev/null 2>&1; then TIMEOUT=(timeout 300); fi
-for t in "${COMPILED[@]}"; do
+for t in ${COMPILED[@]+"${COMPILED[@]}"}; do
   cls="$(grep -m1 '^package ' "$t" | sed 's/package \(.*\);/\1/').$(basename "$t" .java)"
-  if jv "${TIMEOUT[@]}" java -ea -cp "$OUT${CP:+:$CP}" "$cls"; then
+  if jv ${TIMEOUT[@]+"${TIMEOUT[@]}"} java -ea -cp "$OUT${CP:+:$CP}" "$cls"; then
     echo "PASS $cls"
     pass=$((pass + 1))
   else

@@ -81,6 +81,7 @@ public final class SessionLink {
             future = new MediaController.Builder(app, new SessionToken(app, new ComponentName(app, PlaybackService.class))).buildAsync();
         } catch (RuntimeException failed) {
             future = null;
+            runPending();
             return;
         }
         final ListenableFuture<MediaController> started = future;
@@ -89,16 +90,20 @@ public final class SessionLink {
             try {
                 controller = started.get();
                 controller.addListener(playerListener);
-                List<Runnable> run = new ArrayList<>(pending);
-                pending.clear();
-                for (Runnable r : run) r.run();
+                runPending();
                 notifyChanged();
             } catch (Exception failed) {
                 future = null;
                 controller = null;
-                pending.clear();
+                runPending(); // without a controller each command reports null to its caller
             }
         }, main::post);
+    }
+
+    private void runPending() {
+        List<Runnable> run = new ArrayList<>(pending);
+        pending.clear();
+        for (Runnable r : run) r.run();
     }
 
     private void disconnectNow() {
