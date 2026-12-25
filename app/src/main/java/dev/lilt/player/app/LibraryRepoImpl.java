@@ -117,7 +117,8 @@ public final class LibraryRepoImpl implements LibraryRepo {
     private boolean scanDone;
     /** MediaStore fingerprint of the model on screen; "" when unknown (API < 30). */
     private volatile String storeSignature = "";
-    private List<Track> mostPlayed = Collections.emptyList();
+    /** Ranking only: songs are resolved on read, because this usually arrives before the first scan. */
+    private List<ListeningLedger.TrackStat> topStats = Collections.emptyList();
     private ContentObserver observer;
     private final Runnable rescanIfDirty = () -> { if (visible && dirty && !loading) refresh(); };
     private final SavedCatalog.Listener savedListener = this::rebuildDerived;
@@ -311,9 +312,7 @@ public final class LibraryRepoImpl implements LibraryRepo {
             List<ListeningLedger.TrackStat> top = stats.topTracks(100, 0);
             main.post(() -> {
                 if (destroyed) return;
-                List<Track> out = new ArrayList<>();
-                for (ListeningLedger.TrackStat s : top) { Track t = find(s.id); if (t != null) out.add(t); }
-                mostPlayed = Collections.unmodifiableList(out);
+                topStats = top;
                 notifyChanged();
             });
         });
@@ -519,7 +518,13 @@ public final class LibraryRepoImpl implements LibraryRepo {
     }
 
     @Override public List<Track> mostPlayed(int limit) {
-        return mostPlayed.size() <= limit ? mostPlayed : mostPlayed.subList(0, limit);
+        List<Track> out = new ArrayList<>();
+        for (ListeningLedger.TrackStat s : topStats) {
+            if (out.size() >= limit) break;
+            Track t = find(s.id);
+            if (t != null) out.add(t);
+        }
+        return out;
     }
 
     @Override public void clearHistory() {
