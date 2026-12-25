@@ -6,6 +6,16 @@
 
 AURA is a personal Android music player built for listening to songs already stored on a phone. A restrained dark interface puts album artwork and playback first.
 
+<p>
+  <img src="docs/screenshots/01-home.jpg" width="220" alt="AURA home screen">
+  <img src="docs/screenshots/04-library.jpg" width="220" alt="AURA local music library">
+  <img src="docs/screenshots/07-now-playing.jpg" width="220" alt="AURA now-playing screen">
+</p>
+
+`Android` · `Java` · `Media3`
+
+[Try a test APK](https://github.com/nitish496/AURA/releases) · [Build from source](#build) · [Privacy review](docs/PRIVACY_REVIEW.md)
+
 ## Why I built it
 
 I wanted an offline player for college, using my own local music library. I also wanted to learn by building an idea I cared about, rather than only following tutorials or attending hackathons. AURA has evolved through daily listening, feedback, and repeated refinements. Development is AI-assisted; the project documents tested behavior honestly instead of claiming every problem is solved.
@@ -30,7 +40,7 @@ The app requests access to local audio and has no Internet permission. No accoun
 
 ## Install
 
-Download the debug APK from [Releases](../../releases). It is a testing build, not a Google Play production release. Allow audio access when prompted. Keep your files in shared Music or Download storage; use Library → Refresh music when needed. Updates retain saved data when installed over the existing app with the same signing key. Uninstalling removes app preferences.
+Download the debug APK from [Releases](https://github.com/nitish496/AURA/releases). It is a testing build, not a Google Play production release. Allow audio access when prompted. Keep your files in shared Music or Download storage; use Library → Refresh music when needed. Updates retain saved data when installed over the existing app with the same signing key. Uninstalling removes app preferences.
 
 ## Build
 
