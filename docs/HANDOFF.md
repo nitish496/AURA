@@ -23,7 +23,7 @@ real screenshots and a downloadable APK at the end. Name is kept as **AURA** (ne
 - Streaming source is **Audius** (free, legal) + **LRCLIB** lyrics. Do NOT scrape YouTube/Spotify/Apple.
 
 ## State of the code (all pushed)
-Done and compiling (`scripts/compile-check.sh` clean, `scripts/run-logic-tests.sh` 41/41 green):
+Done and compiling (`scripts/compile-check.sh` clean, `scripts/run-logic-tests.sh` 46/46 green):
 - **Streaming** `stream/*`: Audius client with host failover, saved-to-library catalogue, lyrics
   (embedded ID3/FLAC first, then LRCLIB), connectivity. Offline-tested with fixtures.
 - **Audio engine** `PlaybackService` + `audio/*`: cached streaming (SimpleCache ~1 GB), EQ presets,
@@ -35,19 +35,13 @@ Done and compiling (`scripts/compile-check.sh` clean, `scripts/run-logic-tests.s
   menus, floating chrome (TabBar, MiniPlayer, SearchPill, TopBar), `DebugHooks` (screenshot intents),
   thin `MainActivity` (64 lines).
 - **Screens done:** Songs, Album, Artist, Playlist (on `screens/library/ListScreen` + `Kit`), Browse,
-  Search, Genre, CatalogPlaylist, CatalogArtist, NowPlaying, Lyrics, Queue, Sound, Replay, Settings.
+  Home, Library, Search, Genre, CatalogPlaylist, CatalogArtist, NowPlaying, Lyrics, Queue, Sound, Replay, Settings.
 
 ## What is NOT done (start here)
-1. **`screens/HomeScreen.java` and `screens/LibraryScreen.java` are still 17-line PLACEHOLDERS.**
-   The frontend agent that owned them was stopped mid-work. Build them on `ListScreen` (rows may be
-   arbitrary Views) using `Kit` (largeTitle, section, albumShelf, pills), `ui.FeatureCard`/`AlbumCard`/
-   `ShelfView`/`SectionHeader`/`ListRow`, `app/chrome/MixArt` (mix card artwork) and `app/MixRules`
-   (heavyRotation, rediscover, spread, daySeed, summary). Home per the prototype frame; honour
-   `SettingsScreen.showCatalogue(ctx)` for the Audius "Trending" shelf. Library = Apple-Music-style
-   collection list (Playlists, Artists, Albums, Songs, Saved, Favourites, Most Played, Recently Added)
-   plus a Recently Added album grid. Also uncommitted: small edits to ArtistScreen/PlaylistScreen.
-2. **Nothing has run on a device yet.** After step 1: push, let CI build, then review emulator
-   screenshots against `design/screens/*.png` and fix layout/glass/perf issues.
+1. Done since this was written: `screens/HomeScreen.java` and `screens/LibraryScreen.java` are built on
+   `ListScreen`.
+2. Done since this was written: the app runs on an API 35 emulator. CI screenshots are in
+   `docs/screenshots/`; compare them with `design/screens/*.png` when changing layout.
 3. `Menus`/`Shell` untested at runtime: present-after-dismiss, search tab field, IME insets, theme switch.
 4. Known gaps: Lyrics/Queue/Settings have no drag-to-dismiss; artist-by-id lookup doesn't exist in
    Audius (artist photos come from name search); no "library shortcuts" in empty Search state.
